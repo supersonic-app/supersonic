@@ -355,7 +355,9 @@ func (s *ServerManager) buildHTTPClient(connection ServerConnection, timeout tim
 	}
 	cli := &http.Client{Timeout: timeout}
 	if tlsConfig != nil {
-		cli.Transport = &http.Transport{TLSClientConfig: tlsConfig}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = tlsConfig
+		cli.Transport = transport
 	}
 	s.certMu.Lock()
 	s.currentHTTPClient = cli
@@ -523,6 +525,19 @@ func (s *ServerManager) HTTPClient() *http.Client {
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
 	return s.currentHTTPClient
+}
+
+// StreamingHTTPClient returns a client that uses the same transport as
+// HTTPClient but has no overall request timeout. Media downloads and streams
+// can legitimately outlast an API request.
+func (s *ServerManager) StreamingHTTPClient() *http.Client {
+	cli := s.HTTPClient()
+	if cli == nil {
+		return &http.Client{}
+	}
+	c := *cli
+	c.Timeout = 0
+	return &c
 }
 
 func (a *ServerManager) GetServer() mediaprovider.MediaProvider {

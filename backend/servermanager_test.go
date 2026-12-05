@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,5 +114,41 @@ func TestSweepStaleCertTempDirs(t *testing.T) {
 	}
 	if _, err := os.Stat(unrelated); err != nil {
 		t.Error("unrelated dir was removed")
+	}
+}
+
+func TestBuildHTTPClientClonesDefaultTransport(t *testing.T) {
+	sm := &ServerManager{}
+	cli, err := sm.buildHTTPClient(ServerConnection{SkipSSLVerify: true}, 15*time.Second, uuid.Nil)
+	if err != nil {
+		t.Fatalf("buildHTTPClient: %v", err)
+	}
+	tr, ok := cli.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("expected *http.Transport, got %T", cli.Transport)
+	}
+	if tr.TLSClientConfig == nil || !tr.TLSClientConfig.InsecureSkipVerify {
+		t.Fatal("expected InsecureSkipVerify TLS config")
+	}
+	if tr.Proxy == nil {
+		t.Fatal("expected cloned default transport, Proxy is nil")
+	}
+}
+
+func TestStreamingHTTPClientHasNoTimeout(t *testing.T) {
+	tr := &http.Transport{}
+	sm := &ServerManager{
+		currentHTTPClient: &http.Client{Timeout: 15 * time.Second, Transport: tr},
+	}
+	cli := sm.StreamingHTTPClient()
+	if cli.Timeout != 0 {
+		t.Fatalf("StreamingHTTPClient timeout = %v, want 0", cli.Timeout)
+	}
+	if cli.Transport != tr {
+		t.Fatal("StreamingHTTPClient did not reuse the configured transport")
+	}
+
+	if cli := (&ServerManager{}).StreamingHTTPClient(); cli == nil {
+		t.Fatal("StreamingHTTPClient returned nil without a current client")
 	}
 }

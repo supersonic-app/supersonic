@@ -4,6 +4,7 @@ import (
 	"image"
 	"io"
 	"math"
+	"net/http"
 	"sync"
 	"time"
 
@@ -375,7 +376,13 @@ func (j *JellyfinMediaProvider) DownloadTrack(trackID string) (io.Reader, error)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := j.client.HTTPClient.Get(url)
+	httpClient := j.client.HTTPClient
+	if httpClient == nil {
+		httpClient = http.DefaultClient
+	}
+	downloadClient := *httpClient
+	downloadClient.Timeout = 0
+	resp, err := downloadClient.Get(url)
 	if err != nil {
 		return nil, err
 	}
