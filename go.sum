@@ -26,8 +26,8 @@ github.com/deluan/sanitize v0.0.0-20241120162836-fdfd8fdfaa55 h1:wSCnggTs2f2ji6n
 github.com/deluan/sanitize v0.0.0-20241120162836-fdfd8fdfaa55/go.mod h1:ZNCLJfehvEf34B7BbLKjgpsL9lyW7q938w/GY1XgV4E=
 github.com/dweymouth/fyne-advanced-list v0.0.0-20250211191927-58ea85eec72c h1:UXwfQ1CzSe7l8CSPr/Fyu0LViv0oRUDy3SEUafnSxdQ=
 github.com/dweymouth/fyne-advanced-list v0.0.0-20250211191927-58ea85eec72c/go.mod h1:Idgzr4LYzve8IPHF1stLO1bdGQZnDKt/bT9WfJflCGw=
-github.com/dweymouth/fyne-tooltip v0.4.0 h1:ZkMhy4f8lHklyjNnKJlSEJ2pLPnYWVD7tu2+YEgmp+w=
-github.com/dweymouth/fyne-tooltip v0.4.0/go.mod h1:jXYbY561DTIXXqkauzltI3o/hsVaQd2KY8Ry2FXy7Xk=
+github.com/dweymouth/fyne-tooltip v0.5.0 h1:xrq01H/P8kFvWx76Q6U5tkWU77Nfvqv4HwlOWp8L+J8=
+github.com/dweymouth/fyne-tooltip v0.5.0/go.mod h1:jXYbY561DTIXXqkauzltI3o/hsVaQd2KY8Ry2FXy7Xk=
 github.com/dweymouth/fyne/v2 v2.3.0-rc1.0.20260809142433-9ca176ed4373 h1:mJ+A+gJDg/mCIDd1qgFBRBt4ls2sQ4np8IIgtx1YqxY=
 github.com/dweymouth/fyne/v2 v2.3.0-rc1.0.20260809142433-9ca176ed4373/go.mod h1:JGEhUzkvrySOqyhi1uSMjCl5yWX2Nn+tY/exBbFkpGw=
 github.com/dweymouth/go-jellyfin v0.0.0-20260422144755-ac6d50639b1a h1:+eCkDF2Os8Vr9MUM8Z0+JVw9Wq6hxcEyYyVCMrVYulo=
