@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"math/rand"
+	"net/http"
 	"runtime"
 	"slices"
 	"sync"
@@ -253,6 +254,29 @@ func (p *PlaybackManager) ScanRemotePlayers(ctx context.Context, fastScan bool) 
 	p.scanRemotePlayers(ctx, 10 /*waitSec*/)
 }
 
+// mediaTransportProvider is implemented by media providers that expose the
+// HTTP transport used for server requests.
+type mediaTransportProvider interface {
+	MediaTransport() http.RoundTripper
+}
+
+// mediaTransport returns the transport used by the active server's media
+// provider so remote players can reuse the same TLS configuration (custom CA,
+// SkipSSLVerify, or client certificate) when fetching media.
+func (p *PlaybackManager) mediaTransport() http.RoundTripper {
+	if p.engine == nil || p.engine.sm == nil {
+		return nil
+	}
+	provider := p.engine.sm.GetServer()
+	if provider == nil {
+		return nil
+	}
+	if tp, ok := provider.(mediaTransportProvider); ok {
+		return tp.MediaTransport()
+	}
+	return nil
+}
+
 func (p *PlaybackManager) scanRemotePlayers(ctx context.Context, waitSec int) {
 	devices, _ := device.SearchMediaRenderers(ctx, waitSec, services.AVTransport, services.RenderingControl)
 
@@ -264,7 +288,7 @@ func (p *PlaybackManager) scanRemotePlayers(ctx context.Context, waitSec int) {
 			URL:      d.URL,
 			Protocol: "DLNA",
 			new: func() (player.BasePlayer, error) {
-				return dlna.NewDLNAPlayer(d, coverArtPathFn)
+				return dlna.NewDLNAPlayer(d, coverArtPathFn, p.mediaTransport())
 			},
 		}
 		discovered = append(discovered, rp)

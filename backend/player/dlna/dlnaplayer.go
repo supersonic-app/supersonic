@@ -71,6 +71,10 @@ type DLNAPlayer struct {
 	proxyActive atomic.Bool
 	localIP     string
 	proxyPort   int
+	// transport is the HTTP transport used to fetch remote media. It carries
+	// the server's TLS configuration (custom CA, SkipSSLVerify, client
+	// certificate) so the local proxy can fetch from servers that require it.
+	transport http.RoundTripper
 
 	pendingSeek     bool
 	pendingSeekSecs float64
@@ -95,7 +99,7 @@ type DLNAPlayer struct {
 	resetChan   chan (time.Duration)
 }
 
-func NewDLNAPlayer(device *device.MediaRenderer, coverArtPathFn func(coverArtID string) (string, error)) (*DLNAPlayer, error) {
+func NewDLNAPlayer(device *device.MediaRenderer, coverArtPathFn func(coverArtID string) (string, error), transport http.RoundTripper) (*DLNAPlayer, error) {
 	retry := retryablehttp.NewClient()
 	retry.RetryMax = 3
 	retry.RetryWaitMin = 100 * time.Millisecond
@@ -125,6 +129,7 @@ func NewDLNAPlayer(device *device.MediaRenderer, coverArtPathFn func(coverArtID 
 		renderControl:  rc,
 		resetChan:      make(chan time.Duration),
 		coverArtPathFn: coverArtPathFn,
+		transport:      transport,
 	}, nil
 }
 
@@ -602,7 +607,7 @@ func (d *DLNAPlayer) handleRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Otherwise, proxy request to the music server
-	proxyReq, err := http.NewRequest(r.Method, url, r.Body)
+	proxyReq, err := http.NewRequestWithContext(r.Context(), r.Method, url, r.Body)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -611,8 +616,10 @@ func (d *DLNAPlayer) handleRequest(w http.ResponseWriter, r *http.Request) {
 	// Copy headers from the original request to the new request
 	proxyReq.Header = r.Header
 
-	// Create an HTTP client and send the request
-	client := &http.Client{}
+	// Use the server's configured transport (TLS client cert, custom CA,
+	// SkipSSLVerify) but not its overall request timeout: this response is a
+	// media stream that may last much longer than an API request.
+	client := &http.Client{Transport: d.transport}
 	resp, err := client.Do(proxyReq)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
