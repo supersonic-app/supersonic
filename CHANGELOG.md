@@ -1,5 +1,10 @@
 # Change Log
 
+## [Unreleased]
+
+### Fixed
+- [#1058](https://github.com/supersonic-app/supersonic/issues/1058) Identify Supersonic when downloading remote artist images
+
 ## [0.22.1]
 
 ### Added
