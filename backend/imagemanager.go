@@ -1,7 +1,6 @@
 package backend
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +8,7 @@ import (
 	"image/jpeg"
 	"io/fs"
 	"log"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -17,15 +17,16 @@ import (
 	"strings"
 	"time"
 
-	"fyne.io/fyne/v2"
 	"github.com/20after4/configdir"
 	"github.com/google/uuid"
 )
 
 const (
-	coverArtThumbnailSize = 300
-	cachedImageValidTime  = 24 * time.Hour
-	fullSizeCoverExpires  = 5 * time.Minute
+	coverArtThumbnailSize      = 300
+	cachedImageValidTime       = 24 * time.Hour
+	fullSizeCoverExpires       = 5 * time.Minute
+	remoteArtistImageTimeout   = 10 * time.Second
+	remoteArtistImageUserAgent = "Supersonic (https://github.com/supersonic-app/supersonic)"
 
 	maxConcurrentServerFetches = 5
 	defaultDiskCacheSizeBytes  = 50 * 1_048_576
@@ -216,18 +217,31 @@ func (i *ImageManager) ensureArtistCoverCacheDir() string {
 }
 
 func (i *ImageManager) fetchRemoteArtistImage(url string) (image.Image, error) {
-	i.serverFetchSema <- struct{}{} // acquire
-	res, err := fyne.LoadResourceFromURLString(url)
-	<-i.serverFetchSema // release
+	i.serverFetchSema <- struct{}{}        // acquire
+	defer func() { <-i.serverFetchSema }() // release
 
-	if err == nil {
-		im, _, err := image.Decode(bytes.NewReader(res.Content()))
-		if err == nil {
-			return im, nil
-		}
+	request, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
 		return nil, err
 	}
-	return nil, err
+	request.Header.Set("User-Agent", remoteArtistImageUserAgent)
+
+	client := http.Client{Timeout: remoteArtistImageTimeout}
+	res, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
+		return nil, fmt.Errorf("unexpected HTTP status: %s", res.Status)
+	}
+
+	im, _, err := image.Decode(res.Body)
+	if err != nil {
+		return nil, err
+	}
+	return im, nil
 }
 
 func (i *ImageManager) fetchAndCacheCoverFromDiskOrServer(ctx context.Context, coverID string, ttl time.Duration, cb func(image.Image, error)) (image.Image, error) {
