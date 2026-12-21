@@ -67,6 +67,9 @@ type AppConfig struct {
 	FontNormalTTF string
 	FontBoldTTF   string
 	UIScaleSize   string
+
+	// Global background mode for all pages ("disabled", "gradient", "blur")
+	BackgroundMode string
 }
 
 type AlbumPageConfig struct {
@@ -136,7 +139,7 @@ type LocalPlaybackConfig struct {
 	InMemoryCacheSizeMB   int
 	Volume                int
 	EqualizerEnabled      bool
-	EqualizerType         string    // "ISO10Band" or "ISO15Band"
+	EqualizerType         string // "ISO10Band" or "ISO15Band"
 	EqualizerPreamp       float64
 	GraphicEqualizerBands []float64
 	ActiveEQPresetName    string // Name of currently selected EQ preset
@@ -161,6 +164,11 @@ type ThemeConfig struct {
 	ThemeFile              string
 	Appearance             string
 	UseRoundedImageCorners bool
+
+	// Dynamic theme configuration (enabled when ThemeFile == "dynamic")
+	AccentColor string  // Hex color code for accent
+	Saturation  float64 // Saturation multiplier (default 1.0)
+	Contrast    float64 // Contrast multiplier (default 1.0)
 }
 
 type TranscodingConfig struct {
