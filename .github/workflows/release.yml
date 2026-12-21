@@ -48,7 +48,7 @@ jobs:
         run: >
           zip Supersonic_windows_x64.zip Supersonic.exe libmpv-2.dll SMTC.dll
       - name: Generate installer
-        uses: Minionguyjpro/Inno-Setup-Action@v1.2.9
+        uses: Minionguyjpro/Inno-Setup-Action@v1.3.0
         with:
           path: win_inno_installscript.iss
       - name: Rename installer
@@ -66,7 +66,7 @@ jobs:
 
   build-macos-arm64:
     name: Build macOS arm64
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
