@@ -113,12 +113,12 @@ LRESULT CALLBACK OverrideWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         return 0;
     }
 
-    return CallWindowProc(g_originalProc, hwnd, msg, wParam, lParam);
+    return CallWindowProcW(g_originalProc, hwnd, msg, wParam, lParam);
 }
 
 int set_is_playing(int playing) {
     if (g_mainHWnd) {
-        PostMessage(g_mainHWnd, WM_SET_PLAYING_STATE, (WPARAM)playing, 0);
+        PostMessageW(g_mainHWnd, WM_SET_PLAYING_STATE, (WPARAM)playing, 0);
         return 0;
     }
     return -1;
@@ -128,8 +128,9 @@ int initialize_taskbar_buttons(void *hwndPtr, ThumbnailCallback cb) {
     g_callback = cb;
     g_mainHWnd = (HWND)hwndPtr;
 
-    // subclass the WndProc with our OverrideWndProc
-    g_originalProc = (WNDPROC)SetWindowLongPtr(g_mainHWnd, GWLP_WNDPROC, (LONG_PTR)OverrideWndProc);
+    // GLFW creates a Unicode window. Use the Unicode subclass API so Windows
+    // does not round-trip WM_SETTEXT and other messages through an ANSI code page.
+    g_originalProc = (WNDPROC)SetWindowLongPtrW(g_mainHWnd, GWLP_WNDPROC, (LONG_PTR)OverrideWndProc);
 
     CoInitialize(NULL);
     CoCreateInstance(&CLSID_TaskbarList, NULL, CLSCTX_INPROC_SERVER, &IID_ITaskbarList3, (void**)&g_taskbar);
