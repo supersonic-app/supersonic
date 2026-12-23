@@ -37,6 +37,8 @@ type SettingsDialog struct {
 	OnPauseFadeSettingsChanged     func()
 	OnAudioDeviceSettingChanged    func()
 	OnThemeSettingChanged          func()
+	OnAccentColorChanged           func()        // Lightweight callback for instant accent updates
+	OnExtractFromCover             func() string // Extract accent color from current track cover art, returns hex color or empty string
 	OnDismiss                      func()
 	OnEqualizerSettingsChanged     func()
 	OnPageNeedsRefresh             func()
@@ -660,9 +662,16 @@ func (s *SettingsDialog) applyAutoEQProfile(profile *backend.AutoEQProfile, geq 
 }
 
 func (s *SettingsDialog) createAppearanceTab(window fyne.Window) *container.TabItem {
-	themeNames := []string{"Default"}
-	themeFileNames := []string{""}
-	i, selIndex := 1, 0
+	// Theme list: Default, Dynamic, then .toml files
+	themeNames := []string{"Default", "Dynamic"}
+	themeFileNames := []string{"", "dynamic"}
+	i, selIndex := 2, 0
+
+	// Check for Dynamic theme first
+	if s.config.Theme.ThemeFile == myTheme.ThemeFileDynamic {
+		selIndex = 1
+	}
+
 	for filename, displayname := range s.themeFiles {
 		themeFileNames = append(themeFileNames, filename)
 		themeNames = append(themeNames, displayname)
@@ -674,26 +683,38 @@ func (s *SettingsDialog) createAppearanceTab(window fyne.Window) *container.TabI
 
 	themeFileSelect := widget.NewSelect(themeNames, nil)
 	themeFileSelect.SetSelectedIndex(selIndex)
-	themeFileSelect.OnChanged = func(_ string) {
-		s.config.Theme.ThemeFile = themeFileNames[themeFileSelect.SelectedIndex()]
-		if s.OnThemeSettingChanged != nil {
-			s.OnThemeSettingChanged()
-		}
-	}
+
+	// Mode select - always Dark/Light/Auto for both traditional and dynamic themes
 	themeModeSelect := widget.NewSelect([]string{
 		string(myTheme.AppearanceDark),
 		string(myTheme.AppearanceLight),
 		string(myTheme.AppearanceAuto),
 	}, nil)
-	themeModeSelect.OnChanged = func(_ string) {
-		s.config.Theme.Appearance = themeModeSelect.Options[themeModeSelect.SelectedIndex()]
+	themeModeSelect.SetSelected(s.config.Theme.Appearance)
+	if themeModeSelect.Selected == "" {
+		themeModeSelect.SetSelectedIndex(0)
+	}
+
+	dynamicControls := s.newDynamicThemeControls()
+	isDynamic := func() bool {
+		return themeFileNames[themeFileSelect.SelectedIndex()] == "dynamic"
+	}
+	dynamicControls.SetVisible(isDynamic())
+
+	themeFileSelect.OnChanged = func(_ string) {
+		s.config.Theme.ThemeFile = themeFileNames[themeFileSelect.SelectedIndex()]
+		dynamicControls.SetVisible(isDynamic())
 		if s.OnThemeSettingChanged != nil {
 			s.OnThemeSettingChanged()
 		}
 	}
-	themeModeSelect.SetSelected(s.config.Theme.Appearance)
-	if themeModeSelect.Selected == "" {
-		themeModeSelect.SetSelectedIndex(0)
+
+	themeModeSelect.OnChanged = func(value string) {
+		s.config.Theme.Appearance = value
+		dynamicControls.updatePreview()
+		if s.OnThemeSettingChanged != nil {
+			s.OnThemeSettingChanged()
+		}
 	}
 
 	normalFontEntry := widget.NewEntry()
@@ -764,7 +785,43 @@ func (s *SettingsDialog) createAppearanceTab(window fyne.Window) *container.TabI
 	})
 	useWaveformSeekbar.Checked = s.config.Playback.UseWaveformSeekbar
 
-	nowPlayingBackground := widget.NewCheckWithData(lang.L("Use blurred album cover for Now Playing page background"), binding.BindBool(&s.config.NowPlayingConfig.UseBackgroundImage))
+	nowPlayingBackground := widget.NewCheck(lang.L("Use blurred album cover for Now Playing page background"), func(b bool) {
+		s.config.NowPlayingConfig.UseBackgroundImage = b
+		if s.OnPageNeedsRefresh != nil {
+			s.OnPageNeedsRefresh()
+		}
+	})
+	nowPlayingBackground.Checked = s.config.NowPlayingConfig.UseBackgroundImage
+
+	// Background mode for Album, Artist and Playlist pages (shared setting)
+	backgroundModeOptions := []string{lang.L("Disabled"), lang.L("Gradient"), lang.L("Blur")}
+	backgroundModeRadio := widget.NewRadioGroup(backgroundModeOptions, func(choice string) {
+		mode := "disabled"
+		if choice == lang.L("Gradient") {
+			mode = "gradient"
+		} else if choice == lang.L("Blur") {
+			mode = "blur"
+		}
+		s.config.Application.BackgroundMode = mode
+		if s.OnPageNeedsRefresh != nil {
+			s.OnPageNeedsRefresh()
+		}
+	})
+	backgroundModeRadio.Horizontal = true
+	backgroundModeRadio.Required = true
+	// Set initial value
+	initialMode := s.config.Application.BackgroundMode
+	if initialMode == "" {
+		initialMode = "disabled"
+	}
+	switch initialMode {
+	case "gradient":
+		backgroundModeRadio.Selected = lang.L("Gradient")
+	case "blur":
+		backgroundModeRadio.Selected = lang.L("Blur")
+	default:
+		backgroundModeRadio.Selected = lang.L("Disabled")
+	}
 
 	useRoundedImageCorners := widget.NewCheck(lang.L("Use rounded image corners"), func(b bool) {
 		s.config.Theme.UseRoundedImageCorners = b
@@ -780,6 +837,7 @@ func (s *SettingsDialog) createAppearanceTab(window fyne.Window) *container.TabI
 			container.NewHBox(widget.NewLabel(lang.L("Mode")), themeModeSelect, util.NewHSpace(5)), // right
 			themeFileSelect, // center
 		),
+		dynamicControls.container,
 		widget.NewRichText(&widget.TextSegment{Text: lang.L("UI Scaling"), Style: util.BoldRichTextStyle}),
 		uiScaleRadio,
 		container.NewBorder(nil, nil, widget.NewLabel(lang.L("Grid card size")), nil, gridCardSize),
@@ -787,6 +845,7 @@ func (s *SettingsDialog) createAppearanceTab(window fyne.Window) *container.TabI
 		s.newSectionSeparator(),
 		useWaveformSeekbar,
 		nowPlayingBackground,
+		container.NewBorder(nil, nil, widget.NewLabel(lang.L("Page background mode")), nil, backgroundModeRadio),
 		useRoundedImageCorners,
 		s.newSectionSeparator(),
 		widget.NewRichText(&widget.TextSegment{Text: lang.L("Application font"), Style: util.BoldRichTextStyle}),
