@@ -283,7 +283,8 @@ type MediaProvider interface {
 
 	TrackEndedPlayback(trackID string, positionSecs int, submission bool) error
 
-	DownloadTrack(trackID string) (io.Reader, error)
+	// The caller must close the returned reader.
+	DownloadTrack(trackID string) (io.ReadCloser, error)
 
 	RescanLibrary() error
 }
