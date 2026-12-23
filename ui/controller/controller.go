@@ -515,6 +515,7 @@ func (c *Controller) downloadTrack(track *mediaprovider.Track, filePath string) 
 		log.Println(err)
 		return
 	}
+	defer reader.Close()
 
 	file, err := os.Create(filePath)
 	if err != nil {
@@ -557,11 +558,13 @@ func (c *Controller) downloadTracks(tracks []*mediaprovider.Track, filePath, dow
 
 		fileWriter, err := zipWriter.Create(fileName)
 		if err != nil {
+			reader.Close()
 			log.Println(err)
 			continue
 		}
 
 		_, err = io.Copy(fileWriter, reader)
+		reader.Close()
 		if err != nil {
 			log.Println(err)
 			continue

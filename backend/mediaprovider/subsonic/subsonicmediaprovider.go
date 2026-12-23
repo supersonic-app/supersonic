@@ -27,6 +27,7 @@ type subsonicMediaProvider struct {
 	currentLibraryID string
 
 	client          *subsonic.Client
+	downloadClient  *subsonic.Client // same as client, but without a request timeout
 	prefetchCoverCB func(coverArtID string)
 
 	genresCached   []*mediaprovider.Genre
@@ -43,7 +44,21 @@ type subsonicMediaProvider struct {
 }
 
 func SubsonicMediaProvider(subsonicClient *subsonic.Client) mediaprovider.MediaProvider {
-	return &subsonicMediaProvider{client: subsonicClient}
+	return &subsonicMediaProvider{
+		client:         subsonicClient,
+		downloadClient: withoutTimeout(subsonicClient),
+	}
+}
+
+// withoutTimeout returns a copy of the client that never times out.
+// The timeout of an http.Client includes the time spent reading the response body,
+// so it would cut off every file download that takes longer than that.
+func withoutTimeout(client *subsonic.Client) *subsonic.Client {
+	httpClient := *client.Client
+	httpClient.Timeout = 0
+	clone := *client
+	clone.Client = &httpClient
+	return &clone
 }
 
 func (s *subsonicMediaProvider) SetPrefetchCoverCallback(cb func(coverArtID string)) {
@@ -397,8 +412,8 @@ func (s *subsonicMediaProvider) CanShareArtists() bool {
 	return false
 }
 
-func (s *subsonicMediaProvider) DownloadTrack(trackID string) (io.Reader, error) {
-	return s.client.Download(trackID)
+func (s *subsonicMediaProvider) DownloadTrack(trackID string) (io.ReadCloser, error) {
+	return s.downloadClient.Download(trackID)
 }
 
 func (s *subsonicMediaProvider) RescanLibrary() error {
