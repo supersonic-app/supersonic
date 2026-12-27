@@ -17,6 +17,7 @@ var TranslationsInfo = []TranslationInfo{
 	{Name: "en", DisplayName: "English", TranslationFileName: "en.json"},
 	{Name: "es", DisplayName: "Español", TranslationFileName: "es.json"},
 	{Name: "fr", DisplayName: "Français", TranslationFileName: "fr.json"},
+	{Name: "hu", DisplayName: "Magyar", TranslationFileName: "hu.json"},
 	{Name: "it", DisplayName: "Italiano", TranslationFileName: "it.json"},
 	{Name: "ja", DisplayName: "日本語", TranslationFileName: "ja.json"},
 	{Name: "ko", DisplayName: "한국어", TranslationFileName: "ko.json"},
