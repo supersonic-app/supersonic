@@ -357,7 +357,10 @@
     "wrong URL": "неправильный адрес",
     "wrong username/password": "неправильное имя пользователя или пароль",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "few": "{{.minutes}} минуты назад",
+        "many": "{{.minutes}} минут назад",
+        "one": "{{.minutes}} минуту назад",
+        "other": "{{.minutes}} минут назад"
     },
     "{{.albumsCount}} albums": {
         "few": "{{.albumsCount}} альбома",

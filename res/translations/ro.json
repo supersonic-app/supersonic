@@ -352,6 +352,8 @@
     "wrong URL": "URL greșit",
     "wrong username/password": "nume utilizator sau parolă greșite",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "one": "acum un minut",
+        "few": "acum {{.minutes}} minute",
+        "other": "acum {{.minutes}} de minute"
     }
 }

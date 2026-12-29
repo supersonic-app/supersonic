@@ -357,6 +357,6 @@
     "wrong URL": "잘못된 URL",
     "wrong username/password": "잘못된 사용자명/비밀번호",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "other": "{{.minutes}}분 전"
     }
 }
