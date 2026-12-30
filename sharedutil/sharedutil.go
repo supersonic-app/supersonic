@@ -2,6 +2,7 @@ package sharedutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -158,6 +159,9 @@ func DownloadFileWithContext(ctx context.Context, url string, destPath string) (
 	// Perform the request
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return false, nil
+		}
 		return false, fmt.Errorf("performing request: %w", err)
 	}
 	defer resp.Body.Close()
@@ -172,21 +176,24 @@ func DownloadFileWithContext(ctx context.Context, url string, destPath string) (
 	if err != nil {
 		return false, fmt.Errorf("creating file: %w", err)
 	}
-	defer out.Close()
 
-	_, err = io.Copy(out, resp.Body)
+	_, copyErr := io.Copy(out, resp.Body)
+	closeErr := out.Close()
 
-	select {
-	case <-ctx.Done():
-		// Cancelled, delete partial file
-		out.Close()
+	if ctx.Err() != nil {
 		os.Remove(destPath)
-		return false, nil
-	default:
-		if err != nil {
-			os.Remove(destPath)
-			return false, fmt.Errorf("error copying data: %w", err)
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return false, nil
 		}
+		return false, ctx.Err()
+	}
+	if copyErr != nil {
+		os.Remove(destPath)
+		return false, fmt.Errorf("error copying data: %w", copyErr)
+	}
+	if closeErr != nil {
+		os.Remove(destPath)
+		return false, fmt.Errorf("closing file: %w", closeErr)
 	}
 
 	return true, nil
