@@ -352,7 +352,8 @@
     "wrong URL": "Falsche URL",
     "wrong username/password": "Falscher Benutzername/Passwort",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "one": "vor einer Minute",
+        "other": "vor {{.minutes}} Minuten"
     },
     "{{.albumsCount}} albums": {
         "one": "{{.albumsCount}} Album",

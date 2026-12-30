@@ -339,6 +339,6 @@
     "wrong URL": "錯誤的 URL",
     "wrong username/password": "錯誤的用戶名/密碼",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "other": "{{.minutes}} 分鐘前"
     }
 }

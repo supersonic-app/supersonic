@@ -355,6 +355,7 @@
     "wrong URL": "verkeerde URL",
     "wrong username/password": "verkeerde gebruikersnaam of wachtwoord",
     "x_minutes_ago": {
-        "other": "59 minutes ago"
+        "one": "een minuut geleden",
+        "other": "{{.minutes}} minuten geleden"
     }
 }
