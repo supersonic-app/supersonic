@@ -32,15 +32,19 @@ jobs:
       - name: Install Dependencies
         run: >
           pacman -Syu &&
-          pacman --noconfirm -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-mpv
+          pacman --noconfirm -S mingw-w64-x86_64-toolchain
+      # MSYS2 dropped the mpv package for MINGW64, the archive with the DLL also has the headers and the import library
+      - name: Download mpv dll
+        run: >
+          wget https://downloads.sourceforge.net/project/mpv-player-windows/libmpv/mpv-dev-x86_64-20260607-git-71ebd08.7z &&
+          echo "faa0be46643cd889a1d816696f60b9962d7bb70e9d9d6e619da368d0b22211d6  mpv-dev-x86_64-20260607-git-71ebd08.7z" | sha256sum -c - &&
+          7z x mpv-dev-x86_64-20260607-git-71ebd08.7z &&
+          cp -r include/mpv /mingw64/include/ &&
+          cp libmpv.dll.a /mingw64/lib/
       - name: Install Fyne tool
         run: go install fyne.io/fyne/v2/cmd/fyne@latest
       - name: Package
         run: make package_windows
-      - name: Download mpv dll
-        run: >
-          wget https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20260610/mpv-dev-x86_64-20260610-git-304426c.7z &&
-          7z x mpv-dev-x86_64-20260610-git-304426c.7z
       - name: Download smtc dll
         run: >
           wget https://github.com/supersonic-app/smtc-dll/releases/download/v0.1.2/SMTC.dll
